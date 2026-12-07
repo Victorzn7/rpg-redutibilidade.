@@ -1,0 +1,24 @@
+AS CRÔNICAS DA REDUTIBILIDADE — VERSÃO EXPANDIDA
+
+Esta versão foi feita a partir do projeto HTML existente. Os capítulos, explicações e questões originais foram preservados e receberam novas mecânicas.
+
+COMO EXECUTAR
+1. Extraia a pasta RPG_Redutibilidade.
+2. Abra a pasta no VS Code.
+3. Abra index.html com a extensão Live Server (ou abra diretamente no navegador).
+
+NOVIDADES
+- Perfil local com nome fictício e escolha entre Mago, Cavaleiro e Princesa.
+- Avatar e trilha de patentes específica por classe; a patente muda a cada três níveis.
+- Equipamento inicial e dicas de estudo relacionadas à classe.
+- Mentor Orun com explicações de fundamentos: máquinas de Turing, linguagens, reconhecimento, decisão e decidibilidade.
+- Chefe final com montagem da expressão HALT_MT ≤m NE_MT usando teclado de símbolos.
+- Relatório final com pontuação, tentativas e capítulos em que houve erro; opção de rejogar.
+- Música ambiente e efeitos sonoros sintetizados pelo navegador.
+- Salvamento local por localStorage.
+
+IMPORTANTE SOBRE O SALVAMENTO
+O perfil não pede e não envia dados pessoais. O progresso fica apenas no navegador e dispositivo usados. Limpar os dados do navegador ou trocar de dispositivo pode apagar/indisponibilizar o progresso. Para métricas centralizadas de pesquisa, será necessário implementar um servidor e uma base de dados, com informação clara aos participantes e cuidados éticos e de privacidade.
+
+PUBLICAÇÃO NO GITHUB PAGES
+Envie os arquivos index.html, css/ e js/ para o mesmo repositório já publicado, substituindo os arquivos correspondentes. Mantenha index.html na raiz do repositório. O GitHub Pages atualizará o site após o commit.
