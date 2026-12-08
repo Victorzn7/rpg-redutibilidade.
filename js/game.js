@@ -166,7 +166,7 @@ function render(){
  <div class="dice-box"><div class="dice-layout"><div class="die" id="die">D20</div><div><b>Seu dado de vinte lados</b><div class="dice-copy">Role para descobrir sua sorte nesta etapa. O dado influencia a recompensa, mas não substitui a compreensão: a resposta precisa estar correta.</div><button class="btn secondary" id="rollBtn">🎲 Lançar D20</button></div></div>
  <div class="question-box"><span class="section-label">DESAFIO DE CONHECIMENTO</span><h3>${c.question}</h3><div id="choices">${shuffledChoices.map((item,i)=>`<button class="choice" data-choice="${i}">${String.fromCharCode(65+i)}) ${item.text}</button>`).join("")}</div><div id="feedback"></div></div>
  <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap">
-   <button class="btn secondary" id="retryBtn">🔄 Tentar novamente</button>
+   <button class="btn secondary" id="retryBtn" style="display:none">🔄 Tentar novamente</button>
    <button class="btn" id="nextBtn" disabled>${current===chapters.length-1?"Concluir jornada":"Próxima região →"}</button>
  </div>`;
 
@@ -198,6 +198,8 @@ function answer(choiceIndex){
  });
 
  const fb=document.getElementById("feedback");
+ const retryBtn=document.getElementById("retryBtn");
+
  if(correct){
    state.attempts=(state.attempts||0)+1;
    const bonus=rollValue===null?0:Math.floor(rollValue/5)*5;
@@ -205,12 +207,22 @@ function answer(choiceIndex){
    if(!state.done.includes(current))state.items.push(c.reward);
    state.done=[...new Set([...state.done,current])];
    fb.className="feedback";fb.innerHTML=`<h3>✦ Resposta correta! +${gain} XP</h3><p>${c.explain}</p><p class="small">${rollValue===null?"Você não rolou o dado; recebeu a recompensa básica.":"Seu D20: "+rollValue+". A rolagem aumentou sua recompensa, mas foi seu conhecimento que venceu o desafio."}</p>`;
+   retryBtn.style.display="none";
    toast("Desafio concluído: "+c.reward);
  }else{
    state.attempts=(state.attempts||0)+1;
    if(!state.errors.includes(current))state.errors.push(current);
-   state.hp=Math.max(0,state.hp-5);
-   fb.className="feedback bad";fb.innerHTML=`<h3>Você ainda não superou este desafio.</h3><p>${c.explain}</p><p class="small">Você perdeu 5 pontos de vida. Clique em <b>Tentar novamente</b> para embaralhar as opções e responder outra vez.</p>`;
+   state.hp = Math.max(0, state.hp - 5);
+
+   if (state.hp === 0) {
+     fb.className="feedback bad";
+     fb.innerHTML=`<h3>💀 Seus pontos de vida acabaram!</h3><p>${c.explain}</p><p class="small">Você ficou sem energia para continuar. Clique em <b>Reiniciar jornada</b> no topo para tentar novamente.</p>`;
+     retryBtn.style.display="none";
+   } else {
+     fb.className="feedback bad";
+     fb.innerHTML=`<h3>Você ainda não superou este desafio.</h3><p>${c.explain}</p><p class="small">Você perdeu <b>5 pontos de vida</b> (restam ${state.hp}/30). Clique em <b>Tentar novamente</b> para embaralhar as opções e responder outra vez.</p>`;
+     retryBtn.style.display="inline-block";
+   }
    answered=false;
  }
  save();renderNav();
