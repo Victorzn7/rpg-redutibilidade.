@@ -216,7 +216,7 @@ function answer(choiceIndex){
 
    if (state.hp === 0) {
      fb.className="feedback bad";
-     fb.innerHTML=`<h3>💀 Seus pontos de vida acabaram!</h3><p>${c.explain}</p><p class="small">Você ficou sem energia para continuar. Clique em <b>Reiniciar jornada</b> no topo para tentar novamente.</p>`;
+     fb.innerHTML=`<h3>💀 Seus pontos de vida acabaram!</h3><p>${c.explain}</p><p class="small">Você caiu em batalha! Para continuar sua aventura, clique em <b>Reiniciar jornada</b> no lado superior direito para tentar novamente.</p>`;
      retryBtn.style.display="none";
    } else {
      fb.className="feedback bad";
