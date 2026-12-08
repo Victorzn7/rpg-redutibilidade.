@@ -104,6 +104,16 @@ const state = load();
 let current = Math.min(state.chapter || 0, chapters.length-1);
 let answered = false;
 let rollValue = null;
+let shuffledChoices = [];
+
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 const classRanks={mago:["Aprendiz Arcano","Feiticeiro Errante","Guardião Rúnico","Arquimago","Mestre da Redutibilidade"],cavaleiro:["Escudeiro","Cavaleiro Errante","Guardião do Reino","Campeão da Ordem","Mestre da Redutibilidade"],princesa:["Herdeira do Saber","Diplomata Real","Protetora do Reino","Soberana Estrategista","Mestre da Redutibilidade"]};
 const classInfo={
@@ -145,16 +155,27 @@ function render(){
  document.getElementById("chapterNumber").textContent=c.roman;
  const content=document.getElementById("gameContent");
  if(current>=chapters.length){content.innerHTML="";return}
+
+ shuffledChoices = shuffle(c.choices.map((text, idx) => ({ text, originalIndex: idx })));
+
  content.innerHTML=`
  <span class="section-label">📖 Aprenda antes de enfrentar o desafio</span>
  <h2>${c.title}</h2>
  <div class="lesson-box"><h3>O que você precisa saber</h3><p>${c.lesson}</p></div>
  <div class="example-box"><h3>Exemplo explicado</h3><p>${c.example}</p></div>
  <div class="dice-box"><div class="dice-layout"><div class="die" id="die">D20</div><div><b>Seu dado de vinte lados</b><div class="dice-copy">Role para descobrir sua sorte nesta etapa. O dado influencia a recompensa, mas não substitui a compreensão: a resposta precisa estar correta.</div><button class="btn secondary" id="rollBtn">🎲 Lançar D20</button></div></div>
- <div class="question-box"><span class="section-label">DESAFIO DE CONHECIMENTO</span><h3>${c.question}</h3><div id="choices">${c.choices.map((x,i)=>`<button class="choice" data-choice="${i}">${String.fromCharCode(65+i)}) ${x}</button>`).join("")}</div><div id="feedback"></div></div>
- <div class="actions"><button class="btn" id="nextBtn" disabled>${current===chapters.length-1?"Concluir jornada":"Próxima região →"}</button></div>`;
+ <div class="question-box"><span class="section-label">DESAFIO DE CONHECIMENTO</span><h3>${c.question}</h3><div id="choices">${shuffledChoices.map((item,i)=>`<button class="choice" data-choice="${i}">${String.fromCharCode(65+i)}) ${item.text}</button>`).join("")}</div><div id="feedback"></div></div>
+ <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap">
+   <button class="btn secondary" id="retryBtn">🔄 Tentar novamente</button>
+   <button class="btn" id="nextBtn" disabled>${current===chapters.length-1?"Concluir jornada":"Próxima região →"}</button>
+ </div>`;
+
  document.getElementById("rollBtn").onclick=roll;
  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>answer(Number(b.dataset.choice)));
+ document.getElementById("retryBtn").onclick=()=>{
+   render();
+   toast("Alternativas embaralhadas! Tente novamente.");
+ };
  document.getElementById("nextBtn").onclick=next;
 }
 function roll(){
@@ -164,10 +185,18 @@ function roll(){
  document.getElementById("rollBtn").disabled=true;
  toast("Você rolou "+rollValue+" no D20!");
 }
-function answer(choice){
+function answer(choiceIndex){
  if(answered)return;answered=true;
- const c=chapters[current],correct=choice===c.answer;
- document.querySelectorAll(".choice").forEach((b,i)=>{b.disabled=true;if(i===c.answer)b.classList.add("correct");if(i===choice&&!correct)b.classList.add("wrong")});
+ const c=chapters[current];
+ const selected = shuffledChoices[choiceIndex];
+ const correct = selected.originalIndex === c.answer;
+
+ document.querySelectorAll(".choice").forEach((b,i)=>{
+   b.disabled=true;
+   if(shuffledChoices[i].originalIndex === c.answer) b.classList.add("correct");
+   if(i === choiceIndex && !correct) b.classList.add("wrong");
+ });
+
  const fb=document.getElementById("feedback");
  if(correct){
    state.attempts=(state.attempts||0)+1;
@@ -181,7 +210,7 @@ function answer(choice){
    state.attempts=(state.attempts||0)+1;
    if(!state.errors.includes(current))state.errors.push(current);
    state.hp=Math.max(0,state.hp-5);
-   fb.className="feedback bad";fb.innerHTML=`<h3>Você ainda não superou este desafio.</h3><p>${c.explain}</p><p class="small">Você perdeu 5 pontos de vida. Leia novamente a explicação e tente outra vez. A resposta correta foi destacada.</p>`;
+   fb.className="feedback bad";fb.innerHTML=`<h3>Você ainda não superou este desafio.</h3><p>${c.explain}</p><p class="small">Você perdeu 5 pontos de vida. Clique em <b>Tentar novamente</b> para embaralhar as opções e responder outra vez.</p>`;
    answered=false;
  }
  save();renderNav();
