@@ -194,6 +194,8 @@ function showEnding(){
  renderStats();renderNav();
 }
 document.getElementById("resetBtn").onclick=()=>{if(confirm("Tem certeza de que deseja apagar todo o progresso desta jornada?")){const profile={playerName:state.playerName,heroClass:state.heroClass};Object.assign(state,fresh(),profile);if(profile.heroClass)state.items.push(classInfo[profile.heroClass].item);current=0;save();render();toast("Jornada reiniciada.")}};
+const classRanks={mago:["Aprendiz Arcano","Feiticeiro Errante","Guardião Rúnico","Arquimago","Mestre da Redutibilidade"],cavaleiro:["Escudeiro","Cavaleiro Errante","Guardião do Reino","Campeão da Ordem","Mestre da Redutibilidade"],princesa:["Herdeira do Saber","Diplomata Real","Protetora do Reino","Soberana Estrategista","Mestre da Redutibilidade"]};
+function rankFor(level){const path=classRanks[state.heroClass]||["Aprendiz","Explorador","Guardião","Estrategista","Mestre da Redutibilidade"];return path[Math.min(4,Math.floor((Math.max(1,level)-1)/3))]}
 render();
 
 
@@ -203,8 +205,6 @@ const classInfo={
  cavaleiro:{label:"Cavaleiro",avatar:"🛡️",desc:"Avança com disciplina e estratégia. Recebe o Escudo da Equivalência.",item:"Escudo da Equivalência",tip:"Dica: use x ∈ A ⇔ f(x) ∈ B para testar os dois lados da redução."},
  princesa:{label:"Princesa",avatar:"👑",desc:"Lidera com sabedoria e conecta ideias. Recebe o Diadema da Transitividade.",item:"Diadema da Transitividade",tip:"Dica: para transferir indecidibilidade, observe a direção A ≤m B."}
 };
-const classRanks={mago:["Aprendiz Arcano","Feiticeiro Errante","Guardião Rúnico","Arquimago","Mestre da Redutibilidade"],cavaleiro:["Escudeiro","Cavaleiro Errante","Guardião do Reino","Campeão da Ordem","Mestre da Redutibilidade"],princesa:["Herdeira do Saber","Diplomata Real","Protetora do Reino","Soberana Estrategista","Mestre da Redutibilidade"]};
-function rankFor(level){const path=classRanks[state.heroClass]||["Aprendiz","Explorador","Guardião","Estrategista","Mestre da Redutibilidade"];return path[Math.min(4,Math.floor((Math.max(1,level)-1)/3))]}
 function equipmentFor(level){const base=classInfo[state.heroClass];if(!base)return "Escolha sua classe para receber seu primeiro equipamento.";const extras=level>=7?" • Insígnia do Mestre":level>=4?" • Manto da Persistência":"";return `<b>${base.item}${extras}</b><br><span class="equipment-tip">${base.tip}</span>`}
 const originalNext=next;
 next=function(){if(current===chapters.length-1&&state.done.includes(current)){showBoss();return}originalNext()};
