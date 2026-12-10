@@ -105,6 +105,8 @@ let current = Math.min(state.chapter || 0, chapters.length-1);
 let answered = false;
 let rollValue = null;
 let shuffledChoices = [];
+let pendingReward = false;
+let rewardApplied = false;
 
 function shuffle(array) {
   const arr = [...array];
@@ -115,16 +117,16 @@ function shuffle(array) {
   return arr;
 }
 
-const classRanks={mago:["Aprendiz Arcano","Feiticeiro Errante","Guardião Rúnico","Arquimago","Mestre da Redutibilidade"],cavaleiro:["Escudeiro","Cavaleiro Errante","Guardião do Reino","Campeão da Ordem","Mestre da Redutibilidade"],princesa:["Herdeira do Saber","Diplomata Real","Protetora do Reino","Soberana Estrategista","Mestre da Redutibilidade"]};
+const classRanks={mago:["Aprendiz Arcano","Feiticeiro Errante","Guardião Rúnico","Arquimago","Mestre da Redutibilidade"],cavaleiro:["Escudeiro","Cavaleiro Errante","Guardião do Reino","Campeão da Ordem","Mestre da Redutibilidade"],bruxa:["Noviça das Sombras","Tecelã de Feitiços","Oráculo de Símbolos","Imperatriz das Trevas","Mestra da Redutibilidade"]};
 const classInfo={
  mago:{label:"Mago",avatar:"🧙",desc:"Estuda máquinas, linguagens e demonstrações. Recebe o Grimório das Funções.",item:"Grimório das Funções",tip:"Dica: antes de construir f, confira se ela é computável e preserva SIM e NÃO."},
  cavaleiro:{label:"Cavaleiro",avatar:"🛡️",desc:"Avança com disciplina e estratégia. Recebe o Escudo da Equivalência.",item:"Escudo da Equivalência",tip:"Dica: use x ∈ A ⇔ f(x) ∈ B para testar os dois lados da redução."},
- princesa:{label:"Princesa",avatar:"👑",desc:"Lidera com sabedoria e conecta ideias. Recebe o Diadema da Transitividade.",item:"Diadema da Transitividade",tip:"Dica: para transferir indecidibilidade, observe a direção A ≤m B."}
+ bruxa:{label:"Bruxa",avatar:"🧙‍♀️",desc:"Transmuta problemas complexos em novas formas. Recebe o Caldeirão da Transitividade.",item:"Caldeirão da Transitividade",tip:"Dica: para transferir indecidibilidade, observe a direção A ≤m B."}
 };
 function rankFor(level){const path=classRanks[state.heroClass]||["Aprendiz","Explorador","Guardião","Estrategista","Mestre da Redutibilidade"];return path[Math.min(4,Math.floor((Math.max(1,level)-1)/3))]}
 function equipmentFor(level){const base=classInfo[state.heroClass];if(!base)return "Escolha sua classe para receber seu primeiro equipamento.";const extras=level>=7?" • Insígnia do Mestre":level>=4?" • Manto da Persistência":"";return `<b>${base.item}${extras}</b><br><span class="equipment-tip">${base.tip}</span>`}
 
-function fresh(){return {chapter:0,xp:0,hp:30,gold:0,done:[],items:[],level:1,playerName:"",heroClass:"",errors:[],attempts:0,bestScore:0,bossWins:0};}
+function fresh(){return {chapter:0,xp:0,hp:30,done:[],items:[],level:1,playerName:"",heroClass:"",errors:[],attempts:0,bestScore:0,bossWins:0};}
 function load(){try{return {...fresh(),...JSON.parse(localStorage.getItem("cronicasRedutibilidade")||"{}")}}catch(e){return fresh()}}
 function save(){localStorage.setItem("cronicasRedutibilidade",JSON.stringify(state));renderStats()}
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
@@ -135,20 +137,19 @@ function renderStats(){
  document.getElementById("xpText").textContent=within+" / 100 XP";
  document.getElementById("xpBar").style.width=within+"%";
  document.getElementById("hpText").textContent=state.hp+" / 30";
- document.getElementById("goldText").textContent=state.gold;
  document.getElementById("rank").textContent=rankFor(level);
  document.getElementById("heroName").textContent=state.playerName||"Aprendiz";
  document.getElementById("heroClass").textContent=classInfo[state.heroClass]?.label||"Classe não escolhida";
- document.getElementById("avatar").textContent=classInfo[state.heroClass]?.avatar||"🧙";
+ document.getElementById("avatar").textContent=classInfo[state.heroClass]?.avatar||"❓";
  document.getElementById("equipment").innerHTML=equipmentFor(level);
  document.getElementById("inventory").textContent=state.items.length?state.items.join(" • "):"Bolsa vazia. Complete desafios para encontrar itens.";
 }
 function renderNav(){
  const nav=document.getElementById("chapterNav");nav.innerHTML="";
- chapters.forEach((c,i)=>{const a=document.createElement("div");a.className="chapter-link "+(i===current?"active ":"")+(state.done.includes(i)?"done":"");a.innerHTML=`<span class="dot">${state.done.includes(i)?"✓":i+1}</span><span>${c.title}</span>`;a.onclick=()=>{if(i<=Math.max(...state.done,-1)+1){current=i;state.chapter=i;save();render()}else toast("Conclua os capítulos anteriores primeiro.");};nav.appendChild(a)});
+ chapters.forEach((c,i)=>{const a=document.createElement("div");a.className="chapter-link "+(i===current?"active ":"")+(state.done.includes(i)?"done":"");a.innerHTML=`<span class="dot">${state.done.includes(i)?"✓":i+1}</span><span>${c.title}</span>`;a.onclick=()=>{if(state.hp<=0){toast("Você morreu! Clique em Reiniciar jornada no topo.");return;}if(i<=Math.max(...state.done,-1)+1){current=i;state.chapter=i;save();render()}else toast("Conclua os capítulos anteriores primeiro.");};nav.appendChild(a)});
 }
 function render(){
- answered=false;rollValue=null;renderStats();renderNav();
+ answered=false;rollValue=null;pendingReward=false;rewardApplied=false;renderStats();renderNav();
  const c=chapters[current];
  document.getElementById("chapterTitle").textContent=c.title;
  document.getElementById("chapterSubtitle").textContent=c.subtitle;
@@ -163,7 +164,7 @@ function render(){
  <h2>${c.title}</h2>
  <div class="lesson-box"><h3>O que você precisa saber</h3><p>${c.lesson}</p></div>
  <div class="example-box"><h3>Exemplo explicado</h3><p>${c.example}</p></div>
- <div class="dice-box"><div class="dice-layout"><div class="die" id="die">D20</div><div><b>Seu dado de vinte lados</b><div class="dice-copy">Role para descobrir sua sorte nesta etapa. O dado influencia a recompensa, mas não substitui a compreensão: a resposta precisa estar correta.</div><button class="btn secondary" id="rollBtn">🎲 Lançar D20</button></div></div>
+ <div class="dice-box"><div class="dice-layout"><div class="die" id="die">D6</div><div><b>Seu dado de seis lados</b><div class="dice-copy">Dado travado. Complete este capítulo primeiro para destravar. Depois de completar: 1-2 = x0,5 (bem ruim), 3 = x1, 4-5 = x2 (bom), 6 = x3 (melhor). Item só com 4, 5 ou 6.</div><button class="btn secondary" id="rollBtn" disabled>🎲 Lançar D6</button></div></div>
  <div class="question-box"><span class="section-label">DESAFIO DE CONHECIMENTO</span><h3>${c.question}</h3><div id="choices">${shuffledChoices.map((item,i)=>`<button class="choice" data-choice="${i}">${String.fromCharCode(65+i)}) ${item.text}</button>`).join("")}</div><div id="feedback"></div></div>
  <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap">
    <button class="btn secondary" id="retryBtn" style="display:none">🔄 Tentar novamente</button>
@@ -172,18 +173,42 @@ function render(){
 
  document.getElementById("rollBtn").onclick=roll;
  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>answer(Number(b.dataset.choice)));
- document.getElementById("retryBtn").onclick=()=>{
-   render();
-   toast("Alternativas embaralhadas! Tente novamente.");
- };
+ document.getElementById("retryBtn").onclick=()=>{render();toast("Alternativas embaralhadas! Tente novamente.");};
  document.getElementById("nextBtn").onclick=next;
 }
+function multFor(roll){if(roll===null||roll===undefined)return 1;if(roll===1)return 0.5;if(roll===2)return 0.5;if(roll===3)return 1;if(roll===4)return 2;if(roll===5)return 2;return 3;}
+function itemQtyFor(roll){if(roll===null||roll===undefined)return 0;if(roll<=3)return 0;if(roll===6)return 2;return 1;}
+function applyReward(){
+ if(rewardApplied)return;
+ const c=chapters[current];
+ const mult=multFor(rollValue);
+ const gain=Math.round(35*mult);
+ const qty=itemQtyFor(rollValue);
+ state.xp+=gain;
+ for(let k=0;k<qty;k++) state.items.push(c.reward);
+ rewardApplied=true;
+ save();renderStats();renderNav();
+ const fb=document.getElementById("feedback");
+ if(fb){
+   const itemText=qty===0?"Sem item desta vez — item só vem com 4, 5 ou 6.":qty===1?"Você ganhou 1 item: "+c.reward:qty===2?"Você ganhou 2 itens: "+c.reward+" (x2)!":"";
+   fb.innerHTML=`<h3>✦ Capítulo completo! +${gain} XP (x${mult})</h3><p>${c.explain}</p><p class="small">${rollValue===null?"Você pulou o dado; recebeu 35 XP e nenhum item.":`Seu D6: ${rollValue} (x${mult}). ${itemText}`}</p>`;
+ }
+ toast(qty>0?("Recompensa: "+c.reward+(qty===2?" (x2)":"")+" • +"+gain+" XP"):("+ "+gain+" XP, sem item."));
+}
 function roll(){
+ if(!pendingReward){toast("Complete este capítulo primeiro para destravar o dado.");return;}
+ if(rewardApplied)return;
  if(rollValue!==null)return;
- rollValue=Math.floor(Math.random()*20)+1;
+ const r=Math.random()*100;
+ if(r<30) rollValue=1;
+ else if(r<60) rollValue=2;
+ else if(r<85) rollValue=3;
+ else if(r<92) rollValue=4;
+ else if(r<97) rollValue=5;
+ else rollValue=6;
  const die=document.getElementById("die");die.textContent=rollValue;die.style.transform=`rotate(${(Math.random()*14-7).toFixed(1)}deg)`;
  document.getElementById("rollBtn").disabled=true;
- toast("Você rolou "+rollValue+" no D20!");
+ applyReward();
 }
 function answer(choiceIndex){
  if(answered)return;answered=true;
@@ -202,13 +227,19 @@ function answer(choiceIndex){
 
  if(correct){
    state.attempts=(state.attempts||0)+1;
-   const bonus=rollValue===null?0:Math.floor(rollValue/5)*5;
-   const gain=35+bonus;state.xp+=gain;state.gold+=10+(rollValue||0);
-   if(!state.done.includes(current))state.items.push(c.reward);
+   const alreadyDone = state.done.includes(current);
    state.done=[...new Set([...state.done,current])];
-   fb.className="feedback";fb.innerHTML=`<h3>✦ Resposta correta! +${gain} XP</h3><p>${c.explain}</p><p class="small">${rollValue===null?"Você não rolou o dado; recebeu a recompensa básica.":"Seu D20: "+rollValue+". A rolagem aumentou sua recompensa, mas foi seu conhecimento que venceu o desafio."}</p>`;
    retryBtn.style.display="none";
-   toast("Desafio concluído: "+c.reward);
+   fb.className="feedback";
+
+   if(!alreadyDone){
+     pendingReward=true;
+     document.getElementById("rollBtn").disabled=false;
+     fb.innerHTML=`<h3>✦ Resposta correta!</h3><p>${c.explain}</p><p class="small">🎲 O <b>D6</b> foi destravado! Lance o dado acima para multiplicar seu XP e tentar ganhar o item deste capítulo (ou clique em <b>Próxima região</b> para pular e receber 35 XP).</p>`;
+     toast("Dado D6 destravado! Lance-o para sua recompensa.");
+   } else {
+     fb.innerHTML=`<h3>✦ Resposta correta!</h3><p>${c.explain}</p><p class="small">Você já concluiu este capítulo anteriormente.</p>`;
+   }
  }else{
    state.attempts=(state.attempts||0)+1;
    if(!state.errors.includes(current))state.errors.push(current);
@@ -231,6 +262,7 @@ function answer(choiceIndex){
 }
 function next(){
  if(!state.done.includes(current))return;
+ if(pendingReward && !rewardApplied) applyReward();
  if(current===chapters.length-1){showEnding();return}
  current++;state.chapter=current;save();render();
 }
@@ -239,15 +271,15 @@ function showEnding(){
  document.getElementById("chapterTitle").textContent="A Lenda Continua";
  document.getElementById("chapterSubtitle").textContent="Você completou a primeira jornada.";
  document.getElementById("chapterNumber").textContent="✦";
- content.innerHTML=`<div style="text-align:center;padding:25px 8px"><div style="font-size:65px">🏆</div><span class="section-label">JORNADA CONCLUÍDA</span><h2>Guardião da Redutibilidade</h2><p>Você percorreu as regiões, estudou os conceitos desde o início e enfrentou os desafios sobre redução de problemas.</p><div class="lesson-box" style="text-align:left"><h3>O que você aprendeu</h3><p>• Ideia de redução e notação A ≤m B.<br>• Função computável f e preservação x ∈ A ⇔ f(x) ∈ B.<br>• Decidibilidade e prova por contradição.<br>• Construção de HALT_MT ≤m NE_MT.<br>• Transitividade e erros comuns.</p></div><p><b>Seu resultado:</b> ${state.xp} XP · ${state.gold} moedas · ${state.done.length}/${chapters.length} desafios concluídos.</p><button class="btn" id="reviewBtn">Revisar o primeiro capítulo</button></div>`;
+ content.innerHTML=`<div style="text-align:center;padding:25px 8px"><div style="font-size:65px">🏆</div><span class="section-label">JORNADA CONCLUÍDA</span><h2>Guardião da Redutibilidade</h2><p>Você percorreu as regiões, estudou os conceitos desde o início e enfrentou os desafios sobre redução de problemas.</p><div class="lesson-box" style="text-align:left"><h3>O que você aprendeu</h3><p>• Ideia de redução e notação A ≤m B.<br>• Função computável f e preservação x ∈ A ⇔ f(x) ∈ B.<br>• Decidibilidade e prova por contradição.<br>• Construção de HALT_MT ≤m NE_MT.<br>• Transitividade e erros comuns.</p></div><p><b>Seu resultado:</b> ${state.xp} XP · ${state.done.length}/${chapters.length} desafios concluídos.</p><button class="btn" id="reviewBtn">Revisar o primeiro capítulo</button></div>`;
  document.getElementById("reviewBtn").onclick=()=>{current=0;state.chapter=0;save();render()};
  renderStats();renderNav();
 }
-document.getElementById("resetBtn").onclick=()=>{if(confirm("Tem certeza de que deseja apagar todo o progresso desta jornada?")){const profile={playerName:state.playerName,heroClass:state.heroClass};Object.assign(state,fresh(),profile);if(profile.heroClass)state.items.push(classInfo[profile.heroClass].item);current=0;save();render();toast("Jornada reiniciada.")}};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Tem certeza de que deseja apagar todo o progresso desta jornada?")){Object.assign(state,fresh());current=0;save();showProfile();toast("Jornada reiniciada.")}};
 
 // ===== Expansão da jornada: perfil local, classes, mentor e chefe final =====
 const originalNext=next;
-next=function(){if(current===chapters.length-1&&state.done.includes(current)){showBoss();return}originalNext()};
+next=function(){if(current===chapters.length-1&&state.done.includes(current)){if(pendingReward && !rewardApplied) applyReward();showBoss();return}originalNext()};
 function showBoss(){
  const content=document.getElementById("gameContent");
  document.getElementById("chapterTitle").textContent="O Dragão da Redução";
@@ -258,7 +290,7 @@ function showBoss(){
  document.getElementById("bossCheck").onclick=()=>{const v=input.value.replace(/\s/g,"").toLowerCase().replace("≤ₘ","≤m");const ok=(v.includes("halt_mt")&&v.includes("≤m")&&v.includes("ne_mt")&&v.indexOf("halt_mt")<v.indexOf("≤m")&&v.indexOf("≤m")<v.indexOf("ne_mt"));const fb=document.getElementById("bossFeedback");if(ok){state.bossWins=(state.bossWins||0)+1;state.xp+=100;state.bestScore=Math.max(state.bestScore,state.xp);save();fb.className="feedback";fb.innerHTML="<h3>✦ Chefe derrotado!</h3><p>Correto: HALT_MT ≤m NE_MT. A construção de N permite transferir a indecidibilidade de HALT_MT para NE_MT.</p><button class='btn' id='finishGame'>Ver meu resultado</button>";document.getElementById("finishGame").onclick=showEnding;}else{fb.className="feedback bad";fb.innerHTML="<h3>Ainda não!</h3><p>Observe a direção: HALT_MT é o problema de origem e NE_MT é o destino. A relação é HALT_MT ≤m NE_MT. Tente novamente.</p>";}};
 }
 const oldEnding=showEnding;
-showEnding=function(){oldEnding();const content=document.getElementById("gameContent");const weak=(state.errors||[]).map(i=>chapters[i]?.title).filter(Boolean);const weakHtml=weak.length?weak.map(x=>`<span>${x}</span>`).join(""):'<span>Nenhum capítulo registrado com erro</span>';const score=state.xp;state.bestScore=Math.max(state.bestScore||0,score);save();content.insertAdjacentHTML("beforeend",`<div class="lesson-box" style="text-align:left"><h3>Seu relatório de aprendizagem</h3><p><b>Personagem:</b> ${state.playerName||"Aprendiz"} · ${classInfo[state.heroClass]?.label||"Sem classe"}<br><b>Patente atual:</b> ${rankFor(Math.floor(state.xp/100)+1)}<br><b>Melhor pontuação:</b> ${state.bestScore} XP<br><b>Tentativas registradas:</b> ${state.attempts||0}</p><p><b>Assuntos para revisar:</b></p><div class="weak-list">${weakHtml}</div><p class="small">Este relatório é salvo apenas neste navegador. Para melhorar sua pontuação, reinicie a jornada e tente novamente.</p><button class="btn secondary" id="replayGame">Jogar novamente e melhorar pontuação</button></div>`);document.getElementById("replayGame").onclick=()=>{const keep={playerName:state.playerName,heroClass:state.heroClass,bestScore:state.bestScore};Object.assign(state,fresh(),keep);current=0;save();render();};};
+showEnding=function(){oldEnding();const content=document.getElementById("gameContent");const weak=(state.errors||[]).map(i=>chapters[i]?.title).filter(Boolean);const weakHtml=weak.length?weak.map(x=>`<span>${x}</span>`).join(""):'<span>Nenhum capítulo registrado com erro</span>';const score=state.xp;state.bestScore=Math.max(state.bestScore||0,score);save();content.insertAdjacentHTML("beforeend",`<div class="lesson-box" style="text-align:left"><h3>Seu relatório de aprendizagem</h3><p><b>Personagem:</b> ${state.playerName||"Aprendiz"} · ${classInfo[state.heroClass]?.label||"Sem classe"}<br><b>Patente atual:</b> ${rankFor(Math.floor(state.xp/100)+1)}<br><b>Melhor pontuação:</b> ${state.bestScore} XP<br><b>Tentativas registradas:</b> ${state.attempts||0}</p><p><b>Assuntos para revisar:</b></p><div class="weak-list">${weakHtml}</div><p class="small">Este relatório é salvo apenas neste navegador. Para melhorar sua pontuação, reinicie a jornada e tente novamente.</p><button class="btn secondary" id="replayGame">Jogar novamente e melhorar pontuação</button></div>`);document.getElementById("replayGame").onclick=()=>{const keep={bestScore:state.bestScore};Object.assign(state,fresh(),keep);current=0;save();showProfile();};};
 
 // Mentor original: fundamentos prévios de Teoria da Computação.
 const mentorLessons=[
