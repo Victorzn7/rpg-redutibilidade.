@@ -6,3 +6,15 @@
 /* Expansão: classes, mentor, progressão e desafios de chefe */
 .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.hero-class{font-size:10px;color:var(--muted);margin:3px 0 8px}.equipment-tip{color:var(--gold2)!important;font-size:11px!important;line-height:1.55!important}.modal-backdrop{position:fixed;inset:0;background:#050705dd;z-index:20;display:grid;place-items:center;padding:18px}.modal-backdrop[hidden]{display:none}.modal{position:relative;width:min(620px,100%);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#252d21,#151a14);border:1px solid var(--gold);border-radius:14px;padding:28px;box-shadow:0 20px 70px #000b}.modal h2{font:600 24px Cinzel,serif;color:var(--gold2)}.modal p,.modal li{color:#d3d0c3;line-height:1.7;font-size:14px}.modal-close{position:absolute;right:15px;top:12px;border:0;background:transparent;color:var(--text);font-size:27px;cursor:pointer}.class-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.class-card{background:#171d15;border:1px solid var(--line);border-radius:10px;padding:16px 10px;text-align:center;color:var(--text);cursor:pointer}.class-card:hover,.class-card.selected{border-color:var(--gold);background:#303727}.class-card .class-icon{font-size:35px;display:block;margin-bottom:8px}.class-card b{font-family:Cinzel,serif;color:var(--gold2)}.class-card small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:7px}.profile-form input{width:100%;padding:12px;border-radius:8px;background:#10150f;border:1px solid var(--line);color:var(--text);margin:8px 0}.boss-box{border:1px solid #9a7041;background:#211c14;border-radius:12px;padding:20px;margin:18px 0}.boss-box input{width:100%;padding:13px;background:#11150f;border:1px solid var(--gold);border-radius:8px;color:var(--text);font:16px ui-monospace,monospace;margin:10px 0}.symbol-row{display:flex;flex-wrap:wrap;gap:6px}.symbol-row button{background:#30382a;color:var(--gold2);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer;font-family:monospace}.weak-list{display:flex;gap:8px;flex-wrap:wrap}.weak-list span{background:#3a2b22;color:#f0c29b;padding:6px 9px;border-radius:20px;font-size:11px}
 @media(max-width:600px){.class-grid{grid-template-columns:1fr}.top-actions{gap:5px}.top-actions .ghost{font-size:10px;padding:8px}}
+.boss-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.boss-actions .btn{margin-top:0}
+.part-check{display:grid;gap:6px;margin:12px 0;padding:12px;background:#11150f;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.part-check .part-ok{color:#a8c18f}
+.part-check .part-bad{color:#f0c29b}
+.math-keys button{background:#24291f}
+.boss-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.boss-actions .btn{margin-top:0}
+.part-check{display:grid;gap:6px;margin:12px 0;padding:12px;background:#11150f;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.part-check .part-ok{color:#a8c18f}
+.part-check .part-bad{color:#f0c29b}
+.math-keys button{background:#24291f}
